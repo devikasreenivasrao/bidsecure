@@ -37,6 +37,27 @@ export default function CreateAuctionPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
+    // 0. Validate strings
+    const trimmedTitle = formData.title.trim();
+    if (!trimmedTitle) {
+      addToast({
+        title: 'Validation Error',
+        description: 'Title cannot be empty.',
+        type: 'destructive'
+      });
+      return;
+    }
+
+    const trimmedDesc = formData.description.trim();
+    if (!trimmedDesc) {
+      addToast({
+        title: 'Validation Error',
+        description: 'Description cannot be empty.',
+        type: 'destructive'
+      });
+      return;
+    }
+
     // 1. Validate numbers
     const startingPrice = parseFloat(formData.startingPrice);
     if (isNaN(startingPrice) || startingPrice < 0) {
@@ -48,14 +69,39 @@ export default function CreateAuctionPage() {
       return;
     }
 
-    const duration = parseInt(formData.durationHours);
-    if (isNaN(duration) || duration < 1) {
+    if (startingPrice > 1000000000) {
       addToast({
         title: 'Validation Error',
-        description: 'Duration must be at least 1 hour.',
+        description: 'Starting price is unrealistically large. Please contact support for high-value items.',
         type: 'destructive'
       });
       return;
+    }
+
+    const duration = parseInt(formData.durationHours);
+    if (isNaN(duration) || duration < 1 || duration > 720) {
+      addToast({
+        title: 'Validation Error',
+        description: 'Duration must be between 1 and 720 hours (30 days).',
+        type: 'destructive'
+      });
+      return;
+    }
+
+    if (formData.imageUrl) {
+      try {
+        const url = new URL(formData.imageUrl);
+        if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+          throw new Error('Invalid protocol');
+        }
+      } catch (e) {
+        addToast({
+          title: 'Validation Error',
+          description: 'Please provide a valid image URL starting with http:// or https://.',
+          type: 'destructive'
+        });
+        return;
+      }
     }
 
     // 2. Validate strings and simulate XSS checks
@@ -152,6 +198,7 @@ export default function CreateAuctionPage() {
                   type="number" 
                   step="0.01"
                   min="0"
+                  max="1000000000"
                   name="startingPrice"
                   value={formData.startingPrice}
                   onChange={handleChange}
@@ -185,6 +232,7 @@ export default function CreateAuctionPage() {
                   required 
                   type="number" 
                   min="1"
+                  max="720"
                   name="durationHours"
                   value={formData.durationHours}
                   onChange={handleChange}
